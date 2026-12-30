@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useSyncExternalStore } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -31,10 +31,20 @@ const COMPARE_METRICS: { key: CompareMetricKey; label: string; icon: typeof User
 const COLORS_A = "#7C3AED"
 const COLORS_B = "#06B6D4"
 
+const noopSubscribe = () => () => {}
+function getCompareParamSnapshot(key: "a" | "b"): string {
+  if (typeof window === "undefined") return ""
+  return new URLSearchParams(window.location.search).get(key)?.trim() || ""
+}
+
 export default function ComparePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [userA, setUserA] = useState("")
-  const [userB, setUserB] = useState("")
+  const initialA = useSyncExternalStore(noopSubscribe, () => getCompareParamSnapshot("a"), () => "")
+  const initialB = useSyncExternalStore(noopSubscribe, () => getCompareParamSnapshot("b"), () => "")
+  const [userADraft, setUserADraft] = useState<string | null>(null)
+  const [userBDraft, setUserBDraft] = useState<string | null>(null)
+  const userA = userADraft ?? initialA
+  const userB = userBDraft ?? initialB
   
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
@@ -64,15 +74,27 @@ export default function ComparePage() {
   }
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const a = params.get("a")?.trim() || ""
-    const b = params.get("b")?.trim() || ""
-    if (a && b) {
-      setUserA(a)
-      setUserB(b)
-      runComparison(a, b)
+    if (!initialA || !initialB) return
+    let cancelled = false
+    async function loadInitial() {
+      setLoading(true)
+      setError("")
+      try {
+        const data = await compareUsers(initialA, initialB)
+        if (!cancelled) setResult(data)
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to compare developers")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     }
-  }, [])
+    loadInitial()
+    return () => {
+      cancelled = true
+    }
+  }, [initialA, initialB])
 
   const handleCompare = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -141,7 +163,7 @@ export default function ComparePage() {
             <div className="absolute inset-0 bg-gradient-to-r from-[#7C3AED08] via-transparent to-[#06B6D408] pointer-events-none" />
             <div className="relative flex-1 w-full group">
               <GitBranch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-[#7C3AED] transition-colors" />
-              <Input value={userA} onChange={(e) => setUserA(e.target.value)}
+              <Input value={userA} onChange={(e) => setUserADraft(e.target.value)}
                 placeholder="First GitHub username (e.g. torvalds)..." className="pl-9 h-11 bg-secondary/50 border-border/50 rounded-xl focus-visible:ring-[#7C3AED]/30 focus-visible:border-[#7C3AED]/30" />
             </div>
             <div className="flex items-center gap-2 text-muted-foreground shrink-0">
@@ -151,7 +173,7 @@ export default function ComparePage() {
             </div>
             <div className="relative flex-1 w-full group">
               <GitBranch className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-[#06B6D4] transition-colors" />
-              <Input value={userB} onChange={(e) => setUserB(e.target.value)}
+              <Input value={userB} onChange={(e) => setUserBDraft(e.target.value)}
                 placeholder="Second GitHub username (e.g. gaearon)..." className="pl-9 h-11 bg-secondary/50 border-border/50 rounded-xl focus-visible:ring-[#06B6D4]/30 focus-visible:border-[#06B6D4]/30" />
             </div>
             <Button type="submit" disabled={loading} className="relative h-11 px-6 rounded-xl font-semibold bg-gradient-to-r from-primary to-accent shadow-md shadow-primary/15 hover:shadow-primary/25 whitespace-nowrap shrink-0 transition-all">

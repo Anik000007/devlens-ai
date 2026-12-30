@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -15,19 +15,28 @@ import {
   setApiBaseUrl,
   getDefaultUsername,
   setDefaultUsername,
+  subscribePreferences,
 } from "@/lib/preferences"
 
 export default function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const { theme, setTheme } = useTheme()
-  const [apiUrl, setApiUrl] = useState(getDefaultApiBaseUrl())
-  const [defaultUser, setDefaultUser] = useState("torvalds")
+  const storedApiUrl = useSyncExternalStore(
+    subscribePreferences,
+    getApiBaseUrl,
+    getDefaultApiBaseUrl
+  )
+  const storedDefaultUser = useSyncExternalStore(
+    subscribePreferences,
+    getDefaultUsername,
+    () => "torvalds"
+  )
+  const [apiUrlDraft, setApiUrlDraft] = useState<string | null>(null)
+  const [defaultUserDraft, setDefaultUserDraft] = useState<string | null>(null)
   const [savedBanner, setSavedBanner] = useState("")
 
-  useEffect(() => {
-    setApiUrl(getApiBaseUrl())
-    setDefaultUser(getDefaultUsername())
-  }, [])
+  const apiUrl = apiUrlDraft ?? storedApiUrl
+  const defaultUser = defaultUserDraft ?? storedDefaultUser
 
   const showSaved = (msg: string) => {
     setSavedBanner(msg)
@@ -37,20 +46,20 @@ export default function SettingsPage() {
   const handleSaveApiUrl = (e: React.FormEvent) => {
     e.preventDefault()
     setApiBaseUrl(apiUrl)
-    setApiUrl(getApiBaseUrl())
+    setApiUrlDraft(null)
     showSaved("Backend URL saved")
   }
 
   const handleResetApiUrl = () => {
     setApiBaseUrl("")
-    setApiUrl(getDefaultApiBaseUrl())
+    setApiUrlDraft(null)
     showSaved("Backend URL reset to default")
   }
 
   const handleSaveDefaultUser = (e: React.FormEvent) => {
     e.preventDefault()
     setDefaultUsername(defaultUser)
-    setDefaultUser(getDefaultUsername())
+    setDefaultUserDraft(null)
     showSaved("Default dashboard user saved")
   }
 
@@ -113,7 +122,7 @@ export default function SettingsPage() {
                   <div className="flex flex-wrap gap-2">
                     <Input
                       value={apiUrl}
-                      onChange={(e) => setApiUrl(e.target.value)}
+                      onChange={(e) => setApiUrlDraft(e.target.value)}
                       placeholder={getDefaultApiBaseUrl()}
                       className="flex-1 min-w-[220px] bg-secondary border-border rounded-xl text-sm"
                     />
@@ -134,7 +143,7 @@ export default function SettingsPage() {
                   <div className="flex flex-wrap gap-2">
                     <Input
                       value={defaultUser}
-                      onChange={(e) => setDefaultUser(e.target.value)}
+                      onChange={(e) => setDefaultUserDraft(e.target.value)}
                       placeholder="torvalds"
                       className="flex-1 min-w-[220px] bg-secondary border-border rounded-xl text-sm font-mono"
                     />

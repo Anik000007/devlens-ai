@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -7,7 +7,7 @@ import { AIInsightPanel } from "@/components/ai-insight-panel"
 import { LanguageBar } from "@/components/language-bar"
 import { StatCard } from "@/components/stat-card"
 import { useUserAnalytics, useAISummary } from "@/lib/hooks"
-import { addRecentUser, getDefaultUsername } from "@/lib/preferences"
+import { addRecentUser, getDashboardInitialUsername, subscribePreferences } from "@/lib/preferences"
 import {
   LineChart, Line, PieChart, Pie, Cell, RadarChart, Radar,
   PolarGrid, PolarAngleAxis, XAxis, YAxis,
@@ -26,24 +26,22 @@ const COLORS = ["#7C3AED", "#06B6D4", "#F59E0B", "#EC4899", "#10B981"]
 export default function DashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
-  const [searchInput, setSearchInput] = useState("torvalds")
-  const [username, setUsername] = useState("torvalds")
+  const initialUsername = useSyncExternalStore(
+    subscribePreferences,
+    getDashboardInitialUsername,
+    () => "torvalds"
+  )
+  const [searchInputDraft, setSearchInputDraft] = useState<string | null>(null)
+  const [usernameOverride, setUsernameOverride] = useState<string | null>(null)
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const fromQuery = params.get("user")?.trim()
-    const initial = fromQuery || getDefaultUsername()
-    if (initial && initial !== "torvalds") {
-      setSearchInput(initial)
-      setUsername(initial)
-    }
-  }, [])
+  const searchInput = searchInputDraft ?? initialUsername
+  const username = usernameOverride ?? initialUsername
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     const cleaned = searchInput.trim()
     if (cleaned) {
-      setUsername(cleaned)
+      setUsernameOverride(cleaned)
       addRecentUser(cleaned)
     }
   }
@@ -88,7 +86,7 @@ export default function DashboardPage() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
                   value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
+                  onChange={(e) => setSearchInputDraft(e.target.value)}
                   placeholder="Analyze user..."
                   className="pl-9 h-10 bg-secondary/50 border-border/50 rounded-xl focus-visible:ring-primary/30 focus-visible:border-primary/30"
                 />

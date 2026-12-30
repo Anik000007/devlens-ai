@@ -111,8 +111,6 @@ export default function PipelinePage() {
   // Debounced search
   useEffect(() => {
     if (!sourceQuery || sourceQuery.length < 2) {
-      setSourceResults([])
-      setSourceError("")
       return
     }
     let cancelled = false
@@ -133,6 +131,9 @@ export default function PipelinePage() {
       clearTimeout(t)
     }
   }, [sourceQuery])
+
+  const visibleSourceResults = sourceQuery.length >= 2 ? sourceResults : []
+  const visibleSourceError = sourceQuery.length >= 2 ? sourceError : ""
 
   const usernamesInPipeline = useMemo(
     () => new Set(candidates.map((c) => c.username.toLowerCase())),
@@ -238,13 +239,24 @@ export default function PipelinePage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 value={sourceQuery}
-                onChange={(e) => setSourceQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setSourceQuery(val)
+                  if (val.length < 2) {
+                    setSourceResults([])
+                    setSourceError("")
+                  }
+                }}
                 placeholder="Search GitHub users to add..."
                 className="pl-9 h-11 rounded-xl bg-secondary/40 border-border/60"
               />
               {sourceQuery && (
                 <button
-                  onClick={() => setSourceQuery("")}
+                  onClick={() => {
+                    setSourceQuery("")
+                    setSourceResults([])
+                    setSourceError("")
+                  }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="w-4 h-4" />
@@ -257,12 +269,12 @@ export default function PipelinePage() {
                 <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching...
               </div>
             )}
-            {sourceError && (
-              <p className="mt-3 text-xs text-red-400">{sourceError}</p>
+            {visibleSourceError && (
+              <p className="mt-3 text-xs text-red-400">{visibleSourceError}</p>
             )}
-            {sourceResults.length > 0 && (
+            {visibleSourceResults.length > 0 && (
               <ul className="mt-3 space-y-1.5 max-h-72 overflow-y-auto">
-                {sourceResults.map((dev) => {
+                {visibleSourceResults.map((dev) => {
                   const already = usernamesInPipeline.has(dev.username.toLowerCase())
                   return (
                     <li

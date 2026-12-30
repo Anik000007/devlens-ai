@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence, useInView, Variants } from "framer-motion"
 import {
-  Search, ArrowUpRight, Terminal, GitBranch, GitCommit, GitPullRequest,
+  Search, ArrowUpRight, Terminal,
   Activity, Star, Users, Zap, Shield, BarChart3, Sparkles, TrendingUp,
   Code2, GitFork, Brain, Command, LineChart,
 } from "lucide-react"

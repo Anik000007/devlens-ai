@@ -8,7 +8,7 @@ import { StatCard } from "@/components/stat-card"
 import { LanguageBar } from "@/components/language-bar"
 import { fetchOrgAnalytics, ApiError, type OrgAnalytics } from "@/lib/api"
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Building2, Users, Star, GitFork, ShieldCheck, MapPin, Link as LinkIcon,
   GitBranch, Code2, AlertCircle, Loader2, Activity,

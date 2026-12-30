@@ -12,7 +12,6 @@ import {
   Zap, ArrowRight, Code2, TrendingUp, Shield, GitBranch,
   Terminal, GitCommit, GitPullRequest, Activity,
 } from "lucide-react"
-import { MiniChart } from "@/components/mini-chart"
 import { stagger, fadeInUp } from "@/components/page-transition"
 
 const EXAMPLE_USERS = ["torvalds", "gaearon", "sindresorhus", "yyx990803"]
@@ -24,12 +23,6 @@ const FEATURES = [
   { icon: Code2, title: "Skill Radar", description: "Visual skill map showing language proficiency, frameworks, and tool usage.", gradient: "from-blue-500 to-indigo-500", color: "#3b82f6" },
   { icon: Users, title: "Developer Compare", description: "Side-by-side comparison of two GitHub profiles with detailed breakdowns.", gradient: "from-emerald-500 to-teal-500", color: "#10b981" },
 ]
-const STATS = [
-  { value: "50K+", label: "Profiles Analyzed", icon: Users },
-  { value: "1M+", label: "Repos Scanned", icon: GitFork },
-  { value: "99.9%", label: "Uptime", icon: Shield },
-  { value: "<2s", label: "Analysis Speed", icon: Zap },
-]
 // Deterministic seeded PRNG to avoid SSR/client hydration mismatch
 function mulberry32(seed: number) {
   return () => {
@@ -40,8 +33,6 @@ function mulberry32(seed: number) {
   }
 }
 
-const _heatmapRng = mulberry32(42)
-const HEATMAP_DATA = Array.from({ length: 52 * 7 }, () => _heatmapRng() > 0.6 ? Math.floor(_heatmapRng() * 4) + 1 : 0)
 const ACTIVITY_PREVIEW = [
   { icon: GitCommit, text: "Merged 3 pull requests to linux/kernel", time: "2h ago", color: "#6366F1" },
   { icon: GitBranch, text: "Created branch feature/io-uring-v2", time: "5h ago", color: "#14B8A6" },

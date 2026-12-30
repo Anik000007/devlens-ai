@@ -1,13 +1,19 @@
 "use client"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useSyncExternalStore } from "react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Menu, Search, GitBranch, Bell, X, Command, Clock, Trash2 } from "lucide-react"
-import { addRecentUser, clearRecentUsers, getRecentUsers } from "@/lib/preferences"
+import {
+  addRecentUser,
+  clearRecentUsers,
+  getRecentUsers,
+  getRecentUsersServerSnapshot,
+  subscribePreferences,
+} from "@/lib/preferences"
 
 interface NavbarProps {
   onMenuToggle?: () => void
@@ -20,12 +26,12 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchFocused, setSearchFocused] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [recentUsers, setRecentUsers] = useState<string[]>([])
+  const recentUsers = useSyncExternalStore(
+    subscribePreferences,
+    getRecentUsers,
+    getRecentUsersServerSnapshot
+  )
   const notifRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    setRecentUsers(getRecentUsers())
-  }, [])
 
   useEffect(() => {
     if (!notificationsOpen) return
@@ -49,7 +55,7 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
     e.preventDefault()
     const sanitized = search.replace(/[<>"'&]/g, "").trim().slice(0, 100)
     if (sanitized) {
-      setRecentUsers(addRecentUser(sanitized))
+      addRecentUser(sanitized)
       router.push(`/profile/${encodeURIComponent(sanitized)}`)
       setSearch("")
       setSearchOpen(false)
@@ -131,10 +137,7 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
             <button
               type="button"
               aria-label="Recent activity"
-              onClick={() => {
-                setRecentUsers(getRecentUsers())
-                setNotificationsOpen((v) => !v)
-              }}
+              onClick={() => setNotificationsOpen((v) => !v)}
               className="relative p-2 rounded-xl hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
             >
               <Bell className="w-4 h-4" />
@@ -150,10 +153,7 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
                   {recentUsers.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        clearRecentUsers()
-                        setRecentUsers([])
-                      }}
+                      onClick={() => clearRecentUsers()}
                       className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1"
                     >
                       <Trash2 className="w-3 h-3" />

@@ -1,6 +1,6 @@
 "use client"
 import { useState, useEffect, useRef, useMemo } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
   Legend, ResponsiveContainer,
@@ -86,12 +86,13 @@ export default function CareerPage() {
   useEffect(() => {
     if (!activeUsername) return
     let cancelled = false
-    setAnalyticsLoading(true)
-    setAnalyticsError("")
-    setAnalyticsErrorStatus(null)
-    setAiSummary(null)
-    fetchUserAnalytics(activeUsername)
-      .then(async (data) => {
+    async function loadAnalytics() {
+      setAnalyticsLoading(true)
+      setAnalyticsError("")
+      setAnalyticsErrorStatus(null)
+      setAiSummary(null)
+      try {
+        const data = await fetchUserAnalytics(activeUsername)
         if (cancelled) return
         setAnalytics(data)
         setCompleted(new Set())
@@ -116,16 +117,16 @@ export default function CareerPage() {
           // AI is non-critical — fall back to defaults
           if (!cancelled) setSimulatedSkills(mergeSkills(undefined))
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (cancelled) return
         setAnalyticsError(err instanceof Error ? err.message : "Failed to load profile")
         setAnalyticsErrorStatus(err instanceof ApiError ? err.status : null)
         setAnalytics(null)
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setAnalyticsLoading(false)
-      })
+      }
+    }
+    loadAnalytics()
     return () => {
       cancelled = true
     }
@@ -134,30 +135,32 @@ export default function CareerPage() {
   // Fetch career path whenever profile + role are ready
   useEffect(() => {
     if (!analytics || !targetRole) return
+    const currentAnalytics = analytics
     let cancelled = false
-    setCareerLoading(true)
-    setCareerError("")
-    fetchCareerPath({
-      username: analytics.username,
-      name: analytics.name,
-      top_languages: analytics.top_languages,
-      total_stars: analytics.total_stars,
-      followers: analytics.followers,
-      repos: analytics.repo_count,
-      skills: simulatedSkills,
-      target_role: targetRole,
-    })
-      .then((data) => {
-        if (cancelled) return
-        setCareerPath(data)
-      })
-      .catch((err) => {
-        if (cancelled) return
-        setCareerError(err instanceof Error ? err.message : "Failed to load career path")
-      })
-      .finally(() => {
+    async function loadCareerPath() {
+      setCareerLoading(true)
+      setCareerError("")
+      try {
+        const data = await fetchCareerPath({
+          username: currentAnalytics.username,
+          name: currentAnalytics.name,
+          top_languages: currentAnalytics.top_languages,
+          total_stars: currentAnalytics.total_stars,
+          followers: currentAnalytics.followers,
+          repos: currentAnalytics.repo_count,
+          skills: simulatedSkills,
+          target_role: targetRole,
+        })
+        if (!cancelled) setCareerPath(data)
+      } catch (err) {
+        if (!cancelled) {
+          setCareerError(err instanceof Error ? err.message : "Failed to load career path")
+        }
+      } finally {
         if (!cancelled) setCareerLoading(false)
-      })
+      }
+    }
+    loadCareerPath()
     return () => {
       cancelled = true
     }
