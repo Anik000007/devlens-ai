@@ -80,18 +80,18 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 function HeatmapGrid() {
   const weeks = 26
   const days = 7
-  const colors = ["transparent", "#1E1B4B", "#4C1D95", "#6D28D9", "#A78BFA"]
+  const colors = ["", "#1E1B4B", "#4C1D95", "#6D28D9", "#A78BFA"]
   return (
-    <div className="flex gap-[3px]">
+    <div className="flex w-max gap-0.75">
       {Array.from({ length: weeks }).map((_, wi) => (
-        <div key={wi} className="flex flex-col gap-[3px]">
+        <div key={wi} className="flex shrink-0 flex-col gap-0.75">
           {Array.from({ length: days }).map((_, di) => {
             const val = HEATMAP_DATA[wi * days + di]
             return (
               <div
                 key={di}
-                className="w-3 h-3 rounded-[3px] transition-all"
-                style={{ backgroundColor: colors[val] || colors[0], opacity: val === 0 ? 0.15 : 1 }}
+                className={`w-3 h-3 rounded-[3px] transition-all ${val === 0 ? "bg-foreground/[0.06]" : ""}`}
+                style={val > 0 ? { backgroundColor: colors[val] } : undefined}
               />
             )
           })}
