@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     CACHE_TTL: int = 1800
     LOG_LEVEL: str = "INFO"
+    CORS_ORIGINS: str = "http://localhost:3000,https://devlens.vercel.app"
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
 
 settings = Settings()

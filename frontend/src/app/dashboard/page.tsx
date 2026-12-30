@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -7,6 +7,7 @@ import { AIInsightPanel } from "@/components/ai-insight-panel"
 import { LanguageBar } from "@/components/language-bar"
 import { StatCard } from "@/components/stat-card"
 import { useUserAnalytics, useAISummary } from "@/lib/hooks"
+import { addRecentUser, getDefaultUsername } from "@/lib/preferences"
 import {
   LineChart, Line, PieChart, Pie, Cell, RadarChart, Radar,
   PolarGrid, PolarAngleAxis, XAxis, YAxis,
@@ -27,10 +28,22 @@ export default function DashboardPage() {
   const [searchInput, setSearchInput] = useState("torvalds")
   const [username, setUsername] = useState("torvalds")
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const fromQuery = params.get("user")?.trim()
+    const initial = fromQuery || getDefaultUsername()
+    if (initial && initial !== "torvalds") {
+      setSearchInput(initial)
+      setUsername(initial)
+    }
+  }, [])
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    if (searchInput.trim()) {
-      setUsername(searchInput.trim())
+    const cleaned = searchInput.trim()
+    if (cleaned) {
+      setUsername(cleaned)
+      addRecentUser(cleaned)
     }
   }
 

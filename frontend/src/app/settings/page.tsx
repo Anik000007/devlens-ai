@@ -1,17 +1,58 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
 import { Input } from "@/components/ui/input"
-import { Settings, Sun, Moon, Palette, Globe, Keyboard } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Settings, Sun, Moon, Palette, Globe, Keyboard, User, Check, RotateCcw } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
 import { SHORTCUTS, ShortcutList } from "@/components/keyboard-shortcuts-provider"
+import {
+  getApiBaseUrl,
+  getDefaultApiBaseUrl,
+  setApiBaseUrl,
+  getDefaultUsername,
+  setDefaultUsername,
+} from "@/lib/preferences"
 
 export default function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const { theme, setTheme } = useTheme()
+  const [apiUrl, setApiUrl] = useState(getDefaultApiBaseUrl())
+  const [defaultUser, setDefaultUser] = useState("torvalds")
+  const [savedBanner, setSavedBanner] = useState("")
+
+  useEffect(() => {
+    setApiUrl(getApiBaseUrl())
+    setDefaultUser(getDefaultUsername())
+  }, [])
+
+  const showSaved = (msg: string) => {
+    setSavedBanner(msg)
+    setTimeout(() => setSavedBanner(""), 2500)
+  }
+
+  const handleSaveApiUrl = (e: React.FormEvent) => {
+    e.preventDefault()
+    setApiBaseUrl(apiUrl)
+    setApiUrl(getApiBaseUrl())
+    showSaved("Backend URL saved")
+  }
+
+  const handleResetApiUrl = () => {
+    setApiBaseUrl("")
+    setApiUrl(getDefaultApiBaseUrl())
+    showSaved("Backend URL reset to default")
+  }
+
+  const handleSaveDefaultUser = (e: React.FormEvent) => {
+    e.preventDefault()
+    setDefaultUsername(defaultUser)
+    setDefaultUser(getDefaultUsername())
+    showSaved("Default dashboard user saved")
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -55,16 +96,54 @@ export default function SettingsPage() {
               </div>
             </motion.div>
 
-            {/* API Configuration */}
+            {/* API & Preferences */}
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
               className="rounded-2xl border border-border bg-card p-6">
-              <h2 className="font-semibold flex items-center gap-2 mb-4"><Globe className="w-4 h-4 text-primary" /> API</h2>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm font-medium mb-1">Backend URL</p>
-                  <Input defaultValue={process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"} className="bg-secondary border-border rounded-xl text-sm" readOnly />
-                  <p className="text-xs text-muted-foreground mt-1">Set via <code className="text-primary">NEXT_PUBLIC_API_URL</code> in <code className="text-primary">.env.local</code></p>
-                </div>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-semibold flex items-center gap-2"><Globe className="w-4 h-4 text-primary" /> API & Defaults</h2>
+                {savedBanner && (
+                  <span className="inline-flex items-center gap-1 text-xs text-emerald-500 font-medium">
+                    <Check className="w-3.5 h-3.5" /> {savedBanner}
+                  </span>
+                )}
+              </div>
+              <div className="space-y-5">
+                <form onSubmit={handleSaveApiUrl} className="space-y-2">
+                  <p className="text-sm font-medium">Backend URL</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      value={apiUrl}
+                      onChange={(e) => setApiUrl(e.target.value)}
+                      placeholder={getDefaultApiBaseUrl()}
+                      className="flex-1 min-w-[220px] bg-secondary border-border rounded-xl text-sm"
+                    />
+                    <Button type="submit" size="sm" className="rounded-xl">Save</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={handleResetApiUrl} className="rounded-xl">
+                      <RotateCcw className="w-3.5 h-3.5 mr-1" /> Reset
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Overrides <code className="text-primary">NEXT_PUBLIC_API_URL</code> locally in this browser.
+                  </p>
+                </form>
+
+                <form onSubmit={handleSaveDefaultUser} className="space-y-2 pt-2 border-t border-border/60">
+                  <p className="text-sm font-medium flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-primary" /> Default Dashboard Username
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      value={defaultUser}
+                      onChange={(e) => setDefaultUser(e.target.value)}
+                      placeholder="torvalds"
+                      className="flex-1 min-w-[220px] bg-secondary border-border rounded-xl text-sm font-mono"
+                    />
+                    <Button type="submit" size="sm" className="rounded-xl">Save</Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Initial GitHub username loaded when opening the Dashboard.
+                  </p>
+                </form>
               </div>
             </motion.div>
 

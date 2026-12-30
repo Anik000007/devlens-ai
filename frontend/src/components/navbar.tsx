@@ -1,12 +1,13 @@
 "use client"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Menu, Search, GitBranch, Bell, X, Command } from "lucide-react"
+import { Menu, Search, GitBranch, Bell, X, Command, Clock, Trash2 } from "lucide-react"
+import { addRecentUser, clearRecentUsers, getRecentUsers } from "@/lib/preferences"
 
 interface NavbarProps {
   onMenuToggle?: () => void
@@ -18,11 +19,37 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
   const [search, setSearch] = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchFocused, setSearchFocused] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [recentUsers, setRecentUsers] = useState<string[]>([])
+  const notifRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setRecentUsers(getRecentUsers())
+  }, [])
+
+  useEffect(() => {
+    if (!notificationsOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotificationsOpen(false)
+      }
+    }
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotificationsOpen(false)
+    }
+    document.addEventListener("mousedown", handleOutside)
+    document.addEventListener("keydown", handleEsc)
+    return () => {
+      document.removeEventListener("mousedown", handleOutside)
+      document.removeEventListener("keydown", handleEsc)
+    }
+  }, [notificationsOpen])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     const sanitized = search.replace(/[<>"'&]/g, "").trim().slice(0, 100)
     if (sanitized) {
+      setRecentUsers(addRecentUser(sanitized))
       router.push(`/profile/${encodeURIComponent(sanitized)}`)
       setSearch("")
       setSearchOpen(false)
@@ -90,18 +117,72 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
           </button>
 
           <a
-            href="https://github.com"
+            href="https://github.com/Anik000007/devlens-ai"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="DevLens AI on GitHub"
+            title="View repository on GitHub"
             className="hidden sm:flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 rounded-xl hover:bg-secondary"
           >
             <GitBranch className="w-4 h-4" />
           </a>
 
-          <button className="relative p-2 rounded-xl hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-          </button>
+          <div className="relative" ref={notifRef}>
+            <button
+              type="button"
+              aria-label="Recent activity"
+              onClick={() => {
+                setRecentUsers(getRecentUsers())
+                setNotificationsOpen((v) => !v)
+              }}
+              className="relative p-2 rounded-xl hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <Bell className="w-4 h-4" />
+              {recentUsers.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              )}
+            </button>
+
+            {notificationsOpen && (
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-border bg-card shadow-xl p-3 z-50">
+                <div className="flex items-center justify-between mb-2 px-1">
+                  <span className="text-xs font-semibold text-foreground">Recent Profiles</span>
+                  {recentUsers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearRecentUsers()
+                        setRecentUsers([])
+                      }}
+                      className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {recentUsers.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-1 py-3 text-center">
+                    No recent profile searches yet.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {recentUsers.map((user) => (
+                      <Link
+                        key={user}
+                        href={`/profile/${encodeURIComponent(user)}`}
+                        onClick={() => setNotificationsOpen(false)}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-xl text-xs hover:bg-secondary transition-colors text-foreground"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate font-mono">@{user}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <ThemeToggle />
 
