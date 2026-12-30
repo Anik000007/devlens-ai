@@ -1,11 +1,12 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
 import { AIInsightPanel } from "@/components/ai-insight-panel"
 import { LanguageBar } from "@/components/language-bar"
 import { compareUsers, type CompareResult } from "@/lib/api"
+import { downloadComparisonCardSvg } from "@/lib/exports"
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis,
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -13,7 +14,7 @@ import {
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { GitBranch, GitCompare, Users, Star, GitFork, Trophy, Download, Link2, Loader2, AlertCircle, Zap } from "lucide-react"
+import { GitBranch, GitCompare, Users, Star, GitFork, Trophy, Download, Link2, Loader2, AlertCircle, Zap, Image as ImageIcon, Check } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type CompareMetricKey = "followers" | "repos" | "total_stars" | "open_source_score" | "consistency_score" | "collaboration_score"
@@ -38,22 +39,44 @@ export default function ComparePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [result, setResult] = useState<CompareResult | null>(null)
+  const [copiedLink, setCopiedLink] = useState(false)
 
-  const handleCompare = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!userA.trim() || !userB.trim()) return
+  const runComparison = async (a: string, b: string) => {
+    const cleanA = a.trim()
+    const cleanB = b.trim()
+    if (!cleanA || !cleanB) return
 
     setLoading(true)
     setError("")
-    
     try {
-      const data = await compareUsers(userA.trim(), userB.trim())
+      const url = new URL(window.location.href)
+      url.searchParams.set("a", cleanA)
+      url.searchParams.set("b", cleanB)
+      window.history.replaceState({}, "", url.toString())
+
+      const data = await compareUsers(cleanA, cleanB)
       setResult(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to compare developers")
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const a = params.get("a")?.trim() || ""
+    const b = params.get("b")?.trim() || ""
+    if (a && b) {
+      setUserA(a)
+      setUserB(b)
+      runComparison(a, b)
+    }
+  }, [])
+
+  const handleCompare = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await runComparison(userA, userB)
   }
 
   const devA = result?.developer_a
@@ -275,6 +298,10 @@ export default function ComparePage() {
               {/* Export */}
               <div className="flex flex-wrap gap-3">
                 <Button variant="outline" className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
+                  onClick={() => downloadComparisonCardSvg(devA, devB)}>
+                  <ImageIcon className="w-4 h-4 mr-2" /> Download Share Card (.svg)
+                </Button>
+                <Button variant="outline" className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
                   onClick={() => {
                     const text = [
                       `DevLens AI — Developer Comparison`,
@@ -309,8 +336,13 @@ export default function ComparePage() {
                   <Download className="w-4 h-4 mr-2" /> Export Report
                 </Button>
                 <Button variant="outline" className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5 transition-all"
-                  onClick={() => navigator.clipboard.writeText(window.location.href)}>
-                  <Link2 className="w-4 h-4 mr-2" /> Copy Link
+                  onClick={() => {
+                    navigator.clipboard.writeText(window.location.href)
+                    setCopiedLink(true)
+                    setTimeout(() => setCopiedLink(false), 2000)
+                  }}>
+                  {copiedLink ? <Check className="w-4 h-4 mr-2 text-emerald-400" /> : <Link2 className="w-4 h-4 mr-2" />}
+                  {copiedLink ? "Link Copied" : "Copy Link"}
                 </Button>
               </div>
             </div>

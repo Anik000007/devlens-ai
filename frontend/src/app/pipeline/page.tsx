@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import {
   Search, Users, Trash2, ExternalLink, ChevronLeft, ChevronRight,
-  X, Loader2, Star, GitFork, Briefcase,
+  X, Loader2, Star, GitFork, Briefcase, Download, MessageSquare, Sparkles, Copy, Check,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
@@ -19,7 +19,7 @@ import {
   type PipelineStage,
   type PipelineCandidate,
 } from "@/lib/pipeline-store"
-import { searchUsers, type ExploreDeveloper } from "@/lib/api"
+import { searchUsers, fetchInterviewQuestions, type ExploreDeveloper, type InterviewQuestionsResponse } from "@/lib/api"
 
 export default function PipelinePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -27,8 +27,75 @@ export default function PipelinePage() {
   const addCandidate = usePipelineStore((s) => s.addCandidate)
   const removeCandidate = usePipelineStore((s) => s.removeCandidate)
   const moveCandidate = usePipelineStore((s) => s.moveCandidate)
+  const updateCandidateMeta = usePipelineStore((s) => s.updateCandidateMeta)
   const reorderInStage = usePipelineStore((s) => s.reorderInStage)
   const clearAll = usePipelineStore((s) => s.clearAll)
+
+  // Interview prep modal state
+  const [prepCandidate, setPrepCandidate] = useState<PipelineCandidate | null>(null)
+  const [prepLoading, setPrepLoading] = useState(false)
+  const [prepData, setPrepData] = useState<InterviewQuestionsResponse | null>(null)
+  const [prepError, setPrepError] = useState("")
+  const [copiedPrep, setCopiedPrep] = useState(false)
+
+  const openInterviewPrep = async (candidate: PipelineCandidate) => {
+    setPrepCandidate(candidate)
+    setPrepData(null)
+    setPrepError("")
+    setPrepLoading(true)
+    setCopiedPrep(false)
+    try {
+      const res = await fetchInterviewQuestions({
+        username: candidate.username,
+        name: candidate.name,
+        bio: candidate.bio,
+        top_languages: candidate.topLanguages,
+        total_stars: candidate.stars,
+        repos: candidate.repos,
+        notes: candidate.notes || "",
+      })
+      setPrepData(res)
+    } catch (err) {
+      setPrepError(err instanceof Error ? err.message : "Failed to generate interview questions")
+    } finally {
+      setPrepLoading(false)
+    }
+  }
+
+  const exportCsv = () => {
+    const esc = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`
+    const header = ["Username", "Name", "Stage", "Score", "Stars", "Repos", "Followers", "Languages", "Rating", "Tags", "Notes"]
+    const rows = candidates.map((c) => [
+      esc(c.username),
+      esc(c.name),
+      esc(c.stage),
+      c.score,
+      c.stars,
+      c.repos,
+      c.followers,
+      esc(c.topLanguages.join("; ")),
+      c.rating ?? "",
+      esc((c.tags || []).join("; ")),
+      esc(c.notes || ""),
+    ].join(","))
+    const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "devlens-pipeline.csv"
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(candidates, null, 2)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "devlens-pipeline.json"
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   // Filters
   const [filterText, setFilterText] = useState("")
@@ -91,7 +158,8 @@ export default function PipelinePage() {
   const filteredCandidates = useMemo(() => {
     const q = filterText.toLowerCase().trim()
     return candidates.filter((c) => {
-      if (q && !`${c.name} ${c.username} ${c.bio}`.toLowerCase().includes(q)) return false
+      const searchable = `${c.name} ${c.username} ${c.bio} ${c.notes || ""} ${(c.tags || []).join(" ")}`.toLowerCase()
+      if (q && !searchable.includes(q)) return false
       if (c.stars < minStars) return false
       if (c.score < minScore) return false
       return true
@@ -136,15 +204,23 @@ export default function PipelinePage() {
               </p>
             </div>
             {candidates.length > 0 && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (confirm(`Clear all ${candidates.length} candidates?`)) clearAll()
-                }}
-                className="rounded-xl text-xs"
-              >
-                <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Clear all
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={exportCsv} className="rounded-xl text-xs">
+                  <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
+                </Button>
+                <Button variant="outline" onClick={exportJson} className="rounded-xl text-xs">
+                  <Download className="w-3.5 h-3.5 mr-1.5" /> Export JSON
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (confirm(`Clear all ${candidates.length} candidates?`)) clearAll()
+                  }}
+                  className="rounded-xl text-xs"
+                >
+                  <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Clear all
+                </Button>
+              </div>
             )}
           </motion.div>
 
@@ -327,6 +403,8 @@ export default function PipelinePage() {
                                 stage={stageId}
                                 onMove={moveCandidate}
                                 onRemove={removeCandidate}
+                                onUpdateMeta={updateCandidateMeta}
+                                onInterviewPrep={openInterviewPrep}
                               />
                             </Reorder.Item>
                           ))}
@@ -338,6 +416,103 @@ export default function PipelinePage() {
               })}
             </div>
           )}
+
+          {/* Interview Prep Modal */}
+          <AnimatePresence>
+            {prepCandidate && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setPrepCandidate(null)}
+                className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <img src={prepCandidate.avatar} alt={prepCandidate.username} className="w-10 h-10 rounded-xl object-cover" />
+                      <div>
+                        <h2 className="font-bold font-heading flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-primary" />
+                          Interview Prep: {prepCandidate.name || prepCandidate.username}
+                        </h2>
+                        <p className="text-xs text-muted-foreground">@{prepCandidate.username}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setPrepCandidate(null)}
+                      className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"
+                      aria-label="Close modal"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {prepLoading && (
+                    <div className="py-12 flex flex-col items-center gap-3 text-sm text-muted-foreground">
+                      <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                      Generating tailored interview questions...
+                    </div>
+                  )}
+
+                  {prepError && (
+                    <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl p-3">
+                      {prepError}
+                    </p>
+                  )}
+
+                  {prepData && (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge className="bg-primary/10 text-primary border-primary/20">{prepData.role}</Badge>
+                          {prepData.focus_areas.map((area) => (
+                            <Badge key={area} variant="secondary" className="text-[11px]">{area}</Badge>
+                          ))}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="rounded-xl text-xs"
+                          onClick={() => {
+                            const text = prepData.questions
+                              .map((q, i) => `${i + 1}. [${q.category}] ${q.question}\n   Look for: ${q.what_to_look_for}`)
+                              .join("\n\n")
+                            navigator.clipboard.writeText(text)
+                            setCopiedPrep(true)
+                            setTimeout(() => setCopiedPrep(false), 2000)
+                          }}
+                        >
+                          {copiedPrep ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                          {copiedPrep ? "Copied" : "Copy Questions"}
+                        </Button>
+                      </div>
+
+                      <div className="space-y-3">
+                        {prepData.questions.map((q, idx) => (
+                          <div key={idx} className="rounded-xl border border-border/70 bg-secondary/20 p-4 space-y-1.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+                              {q.category}
+                            </span>
+                            <p className="text-sm font-medium text-foreground">{q.question}</p>
+                            <p className="text-xs text-muted-foreground">
+                              <strong className="text-foreground/80">Signals:</strong> {q.what_to_look_for}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
       </div>
     </div>
@@ -349,15 +524,44 @@ function PipelineCard({
   stage,
   onMove,
   onRemove,
+  onUpdateMeta,
+  onInterviewPrep,
 }: {
   candidate: PipelineCandidate
   stage: PipelineStage
   onMove: (id: string, stage: PipelineStage) => void
   onRemove: (id: string) => void
+  onUpdateMeta: (id: string, patch: Partial<Pick<PipelineCandidate, "notes" | "rating" | "tags">>) => void
+  onInterviewPrep: (candidate: PipelineCandidate) => void
 }) {
   const stageIdx = PIPELINE_STAGES.findIndex((s) => s.id === stage)
   const prev = PIPELINE_STAGES[stageIdx - 1]
   const next = PIPELINE_STAGES[stageIdx + 1]
+  const [editingNotes, setEditingNotes] = useState(false)
+  const [notesDraft, setNotesDraft] = useState(candidate.notes || "")
+  const [tagInput, setTagInput] = useState("")
+
+  const handleSaveNotes = () => {
+    onUpdateMeta(candidate.id, { notes: notesDraft.trim() })
+    setEditingNotes(false)
+  }
+
+  const handleAddTag = (e: React.FormEvent) => {
+    e.preventDefault()
+    const clean = tagInput.trim()
+    if (!clean) return
+    const existing = candidate.tags || []
+    if (!existing.includes(clean)) {
+      onUpdateMeta(candidate.id, { tags: [...existing, clean] })
+    }
+    setTagInput("")
+  }
+
+  const removeTag = (tag: string) => {
+    onUpdateMeta(candidate.id, {
+      tags: (candidate.tags || []).filter((t) => t !== tag),
+    })
+  }
 
   return (
     <div className="space-y-2">
@@ -372,13 +576,82 @@ function PipelineCard({
           <p className="text-[11px] text-muted-foreground truncate">@{candidate.username}</p>
         </div>
       </div>
+
+      {/* Star rating */}
+      <div className="flex items-center gap-0.5" aria-label="Candidate rating">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onUpdateMeta(candidate.id, { rating: candidate.rating === n ? 0 : n })}
+            className="p-0.5 text-muted-foreground hover:text-amber-400 transition-colors"
+            aria-label={`Rate ${n} stars`}
+          >
+            <Star
+              className={cn(
+                "w-3 h-3",
+                (candidate.rating || 0) >= n ? "fill-amber-400 text-amber-400" : "opacity-40"
+              )}
+            />
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap gap-1">
         {candidate.topLanguages.slice(0, 2).map((lang) => (
           <Badge key={lang} variant="secondary" className="text-[9px] px-1.5 py-0">
             {lang}
           </Badge>
         ))}
+        {(candidate.tags || []).map((tag) => (
+          <Badge
+            key={tag}
+            onClick={() => removeTag(tag)}
+            title="Click to remove tag"
+            className="text-[9px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20 cursor-pointer hover:bg-red-500/15 hover:text-red-400"
+          >
+            #{tag}
+          </Badge>
+        ))}
       </div>
+
+      {candidate.notes && !editingNotes && (
+        <p className="text-[11px] text-muted-foreground bg-secondary/40 rounded-lg px-2 py-1.5 line-clamp-2">
+          {candidate.notes}
+        </p>
+      )}
+
+      {editingNotes && (
+        <div className="space-y-1.5 pt-1">
+          <textarea
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            placeholder="Recruiter notes..."
+            rows={2}
+            className="w-full rounded-lg bg-secondary/50 border border-border/60 p-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <form onSubmit={handleAddTag} className="flex gap-1">
+            <input
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              placeholder="Add tag..."
+              className="flex-1 min-w-0 h-7 px-2 rounded-lg bg-secondary/50 border border-border/60 text-[11px]"
+            />
+            <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-[10px] rounded-lg">
+              + Tag
+            </Button>
+          </form>
+          <div className="flex justify-end gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditingNotes(false)} className="h-6 px-2 text-[10px]">
+              Cancel
+            </Button>
+            <Button type="button" size="sm" onClick={handleSaveNotes} className="h-6 px-2 text-[10px] rounded-md">
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-0.5">
           <Star className="w-2.5 h-2.5" /> {candidate.stars.toLocaleString()}
@@ -408,6 +681,27 @@ function PipelineCard({
           </button>
         </div>
         <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onInterviewPrep(candidate)}
+            className="p-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary"
+            title="AI Interview Questions"
+            aria-label="Generate interview questions"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setNotesDraft(candidate.notes || "")
+              setEditingNotes((v) => !v)
+            }}
+            className="p-1 rounded hover:bg-secondary/60 text-muted-foreground hover:text-foreground"
+            title="Edit notes & tags"
+            aria-label="Edit notes and tags"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+          </button>
           <Link
             href={`/profile/${candidate.username}`}
             className="p-1 rounded hover:bg-secondary/60 text-muted-foreground hover:text-primary"

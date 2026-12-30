@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
 import {
-  LayoutDashboard, Compass, GitCompare, Star, Briefcase, Trophy,
+  LayoutDashboard, Compass, GitCompare, Star, Briefcase, Trophy, Building2,
   ChevronLeft, ChevronRight, X, Settings, HelpCircle,
 } from "lucide-react"
 
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/compare", icon: GitCompare, label: "Compare" },
+  { href: "/org", icon: Building2, label: "Orgs" },
   { href: "/pipeline", icon: Briefcase, label: "Pipeline" },
   { href: "/career", icon: Trophy, label: "Career" },
   { href: "/", icon: Star, label: "Home" },

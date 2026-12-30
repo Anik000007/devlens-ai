@@ -100,6 +100,74 @@ async def fetch_user(username: str) -> Optional[Dict[str, Any]]:
         return data
 
 
+async def fetch_org(orgname: str) -> Optional[Dict[str, Any]]:
+    """Fetch a GitHub organization profile. Cached."""
+    cache_key = f"gh:org:{orgname.lower()}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(f"{GITHUB_API}/orgs/{orgname}", headers=get_headers())
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return None
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_org_repos(orgname: str, per_page: int = 50) -> list:
+    """Fetch organization repositories sorted by stars. Cached."""
+    cache_key = f"gh:org_repos:{orgname.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            f"{GITHUB_API}/orgs/{orgname}/repos",
+            headers=get_headers(),
+            params={"sort": "stars", "direction": "desc", "per_page": per_page, "type": "public"},
+        )
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return []
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_repo_contributors(owner: str, repo: str, per_page: int = 10) -> list:
+    """Fetch top contributors for a repository."""
+    cache_key = f"gh:contributors:{owner.lower()}:{repo.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contributors",
+                headers=get_headers(),
+                params={"per_page": per_page},
+            )
+            _track_rate_limit(resp)
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            if isinstance(data, list):
+                await cache_set(cache_key, data, ttl=3600)
+                return data
+            return []
+    except Exception:
+        return []
+
+
 async def fetch_user_repos(username: str, per_page: int = 30) -> list:
     """Fetch user repositories sorted by stars. Cached."""
     cache_key = f"gh:repos:{username.lower()}:{per_page}"
@@ -121,6 +189,74 @@ async def fetch_user_repos(username: str, per_page: int = 30) -> list:
         return data
 
 
+async def fetch_org(orgname: str) -> Optional[Dict[str, Any]]:
+    """Fetch a GitHub organization profile. Cached."""
+    cache_key = f"gh:org:{orgname.lower()}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(f"{GITHUB_API}/orgs/{orgname}", headers=get_headers())
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return None
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_org_repos(orgname: str, per_page: int = 50) -> list:
+    """Fetch organization repositories sorted by stars. Cached."""
+    cache_key = f"gh:org_repos:{orgname.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            f"{GITHUB_API}/orgs/{orgname}/repos",
+            headers=get_headers(),
+            params={"sort": "stars", "direction": "desc", "per_page": per_page, "type": "public"},
+        )
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return []
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_repo_contributors(owner: str, repo: str, per_page: int = 10) -> list:
+    """Fetch top contributors for a repository."""
+    cache_key = f"gh:contributors:{owner.lower()}:{repo.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contributors",
+                headers=get_headers(),
+                params={"per_page": per_page},
+            )
+            _track_rate_limit(resp)
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            if isinstance(data, list):
+                await cache_set(cache_key, data, ttl=3600)
+                return data
+            return []
+    except Exception:
+        return []
+
+
 async def fetch_repo_detail(owner: str, repo: str) -> Optional[Dict[str, Any]]:
     """Fetch detailed info for a single repository."""
     cache_key = f"gh:repo:{owner.lower()}:{repo.lower()}"
@@ -138,6 +274,74 @@ async def fetch_repo_detail(owner: str, repo: str) -> Optional[Dict[str, Any]]:
         data = resp.json()
         await cache_set(cache_key, data)
         return data
+
+
+async def fetch_org(orgname: str) -> Optional[Dict[str, Any]]:
+    """Fetch a GitHub organization profile. Cached."""
+    cache_key = f"gh:org:{orgname.lower()}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(f"{GITHUB_API}/orgs/{orgname}", headers=get_headers())
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return None
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_org_repos(orgname: str, per_page: int = 50) -> list:
+    """Fetch organization repositories sorted by stars. Cached."""
+    cache_key = f"gh:org_repos:{orgname.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            f"{GITHUB_API}/orgs/{orgname}/repos",
+            headers=get_headers(),
+            params={"sort": "stars", "direction": "desc", "per_page": per_page, "type": "public"},
+        )
+        _track_rate_limit(resp)
+        if resp.status_code == 404:
+            return []
+        _check_rate_limit_error(resp)
+        resp.raise_for_status()
+        data = resp.json()
+        await cache_set(cache_key, data)
+        return data
+
+
+async def fetch_repo_contributors(owner: str, repo: str, per_page: int = 10) -> list:
+    """Fetch top contributors for a repository."""
+    cache_key = f"gh:contributors:{owner.lower()}:{repo.lower()}:{per_page}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                f"{GITHUB_API}/repos/{owner}/{repo}/contributors",
+                headers=get_headers(),
+                params={"per_page": per_page},
+            )
+            _track_rate_limit(resp)
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            if isinstance(data, list):
+                await cache_set(cache_key, data, ttl=3600)
+                return data
+            return []
+    except Exception:
+        return []
 
 
 async def fetch_repo_languages(owner: str, repo: str) -> Dict[str, int]:

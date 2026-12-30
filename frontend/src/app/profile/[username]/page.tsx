@@ -21,9 +21,10 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Users, Star, GitFork, Zap, MapPin, Building2, Link, Download,
   GitBranch, Activity, FileText, Code2, Trophy, AlertCircle, Loader2,
-  Briefcase, Check,
+  Briefcase, Check, Printer,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { downloadDeveloperReport } from "@/lib/exports"
 
 const COLORS = ["#7C3AED", "#06B6D4", "#F59E0B", "#EC4899"]
 
@@ -233,7 +234,23 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                     {d.blog && <span className="flex items-center gap-1.5"><Link className="w-3 h-3" />{d.blog.replace("https://", "")}</span>}
                   </div>
                 </div>
-                <div className="flex gap-2 shrink-0 no-print">
+                <div className="flex flex-wrap gap-2 shrink-0 no-print">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => downloadDeveloperReport(d, aiData, resumeBullets)}
+                    className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5"
+                  >
+                    <Download className="w-4 h-4 mr-1.5" /> Export .md
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => window.print()}
+                    className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5"
+                  >
+                    <Printer className="w-4 h-4 mr-1.5" /> Print / PDF
+                  </Button>
                   <a href={d.html_url} target="_blank" rel="noopener noreferrer"
                     className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5")}>
                     <GitBranch className="w-4 h-4 mr-2" /> View on GitHub

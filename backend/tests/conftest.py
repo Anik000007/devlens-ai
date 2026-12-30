@@ -2,6 +2,7 @@
 Pytest fixtures for DevLens AI backend tests.
 All external API calls are mocked to avoid rate limits and API costs.
 """
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 import json
 import pytest
@@ -35,6 +36,9 @@ SAMPLE_USER: dict = {
     "type": "User",
 }
 
+_RECENT_1 = (datetime.now(timezone.utc) - timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ")
+_RECENT_2 = (datetime.now(timezone.utc) - timedelta(days=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 SAMPLE_REPOS: list = [
     {
         "id": 1,
@@ -44,8 +48,8 @@ SAMPLE_REPOS: list = [
         "forks_count": 500,
         "language": "Python",
         "html_url": "https://github.com/testuser/awesome-project",
-        "updated_at": "2026-04-01T00:00:00Z",
-        "pushed_at": "2026-04-01T00:00:00Z",
+        "updated_at": _RECENT_1,
+        "pushed_at": _RECENT_1,
         "topics": ["python", "cli"],
         "license": {"spdx_id": "MIT"},
         "has_issues": True,
@@ -61,8 +65,8 @@ SAMPLE_REPOS: list = [
         "forks_count": 120,
         "language": "TypeScript",
         "html_url": "https://github.com/testuser/another-tool",
-        "updated_at": "2026-03-15T00:00:00Z",
-        "pushed_at": "2026-03-15T00:00:00Z",
+        "updated_at": _RECENT_2,
+        "pushed_at": _RECENT_2,
         "topics": ["typescript", "cli"],
         "license": {"spdx_id": "Apache-2.0"},
         "has_issues": True,
@@ -81,8 +85,8 @@ SAMPLE_REPO_DETAIL: dict = {
     "forks_count": 500,
     "language": "Python",
     "html_url": "https://github.com/testuser/awesome-project",
-    "updated_at": "2026-04-01T00:00:00Z",
-    "pushed_at": "2026-04-01T00:00:00Z",
+    "updated_at": _RECENT_1,
+    "pushed_at": _RECENT_1,
     "topics": ["python", "cli"],
     "license": {"spdx_id": "MIT"},
     "has_issues": True,

@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from typing import Union
 
 from app.core.config import settings
-from app.routers import users, explore, compare, ai, repos
+from app.routers import users, explore, compare, ai, repos, orgs
 from app.services.rate_limiter import check_rate_limit, get_rate_limit_headers
 from app.services.github_service import GitHubRateLimitError
 
@@ -125,6 +125,7 @@ app.include_router(explore.router, prefix="/explore", tags=["Explore"])
 app.include_router(compare.router, prefix="/compare", tags=["Compare"])
 app.include_router(ai.router, prefix="/ai", tags=["AI"])
 app.include_router(repos.router, prefix="/repo", tags=["Repository"])
+app.include_router(orgs.router, prefix="/org", tags=["Organization"])
 
 
 @app.get("/health", tags=["Health"])

@@ -6,6 +6,7 @@ from app.services.ai_service import (
     generate_resume_bullets,
     generate_repo_review,
     generate_compare_analysis,
+    generate_interview_questions,
 )
 from ai_engine.matchmaker import match_developer_to_projects
 from ai_engine.career import generate_career_path, TARGET_ROLES
@@ -69,6 +70,17 @@ class CareerPathRequest(BaseModel):
     target_role: str = "Full-Stack Engineer"
 
 
+class InterviewQuestionsRequest(BaseModel):
+    username: str
+    name: str = ""
+    bio: str = ""
+    top_languages: list = []
+    total_stars: int = 0
+    repos: int = 0
+    notes: str = ""
+    target_role: str = ""
+
+
 @router.post("/summary")
 async def ai_summary(req: SummaryRequest):
     """Generate an AI-powered developer summary with role prediction and skills."""
@@ -117,4 +129,10 @@ async def ai_career_path(req: CareerPathRequest):
 async def get_career_roles():
     """Return the list of supported target roles."""
     return {"roles": TARGET_ROLES}
+
+
+@router.post("/interview-questions")
+async def ai_interview_questions(req: InterviewQuestionsRequest):
+    """Generate tailored technical interview questions for a candidate."""
+    return await generate_interview_questions(req.model_dump())
 

@@ -93,6 +93,20 @@ describe("usePipelineStore — actions", () => {
     // Candidate in another stage stays put
     expect(after.find((c) => c.id === "c")?.stage).toBe("review")
   })
+
+  it("updateCandidateMeta updates notes, rating, and tags without affecting other fields", () => {
+    usePipelineStore.getState().addCandidate(dev({ id: "u1" }))
+    usePipelineStore.getState().updateCandidateMeta("u1", {
+      notes: "Strong systems background",
+      rating: 5,
+      tags: ["kernel", "c"],
+    })
+    const updated = usePipelineStore.getState().candidates[0]
+    expect(updated.notes).toBe("Strong systems background")
+    expect(updated.rating).toBe(5)
+    expect(updated.tags).toEqual(["kernel", "c"])
+    expect(updated.username).toBe("torvalds")
+  })
 })
 
 describe("PIPELINE_STAGES", () => {

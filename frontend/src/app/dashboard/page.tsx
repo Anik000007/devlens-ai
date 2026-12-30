@@ -16,9 +16,10 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import {
-  Star, Users, GitFork, Zap, Activity, Calendar, FileText, Search, Loader2, AlertCircle, Code2, Trophy
+  Star, Users, GitFork, Zap, Activity, Calendar, FileText, Search, Loader2, AlertCircle, Code2, Trophy, Download, Printer
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { downloadDeveloperReport } from "@/lib/exports"
 
 const COLORS = ["#7C3AED", "#06B6D4", "#F59E0B", "#EC4899", "#10B981"]
 
@@ -130,6 +131,24 @@ export default function DashboardPage() {
                   </div>
                   <p className="text-muted-foreground text-sm">@{analytics.username} {analytics.company ? `· ${analytics.company}` : ''}</p>
                   <p className="text-sm text-muted-foreground/60 mt-1 line-clamp-2">{analytics.bio}</p>
+                </div>
+                <div className="relative flex flex-wrap gap-2 shrink-0 no-print">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => downloadDeveloperReport(analytics, aiData)}
+                    className="rounded-xl border-border/50 hover:border-primary/30"
+                  >
+                    <Download className="w-3.5 h-3.5 mr-1.5" /> Export .md
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => window.print()}
+                    className="rounded-xl border-border/50 hover:border-primary/30"
+                  >
+                    <Printer className="w-3.5 h-3.5 mr-1.5" /> Print / PDF
+                  </Button>
                 </div>
               </div>
 

@@ -173,6 +173,49 @@ def _template_compare(data_a: Dict, data_b: Dict) -> str:
     )
 
 
+def _template_interview_questions(data: Dict) -> Dict:
+    langs = data.get("top_languages") or ["their primary stack"]
+    primary = langs[0]
+    secondary = langs[1] if len(langs) > 1 else primary
+    name = data.get("name") or data.get("username", "the candidate")
+    role = _guess_role(data)
+    stars = data.get("total_stars", 0)
+    repos = data.get("repos", 0)
+
+    questions = [
+        {
+            "category": "Deep Technical",
+            "question": f"Walk me through the hardest architectural trade-off you made in a recent {primary} project.",
+            "what_to_look_for": f"Clear reasoning around {primary} idioms, performance, testing, and maintainability.",
+        },
+        {
+            "category": "System Design",
+            "question": f"How would you design and scale a service combining {primary} and {secondary} to handle 10x traffic growth?",
+            "what_to_look_for": "Bottleneck identification, caching/queueing strategies, observability, and failure recovery.",
+        },
+        {
+            "category": "Code Quality & Tooling",
+            "question": f"Across your {repos} public repositories, how do you enforce CI/CD, test coverage, and dependency hygiene?",
+            "what_to_look_for": "Concrete examples of automated testing, linting, and release workflows.",
+        },
+        {
+            "category": "Collaboration",
+            "question": (
+                f"With {stars:,} total stars on your work, how do you handle breaking changes, code review disagreements, or issue triage?"
+                if stars > 20
+                else f"Tell me about a code review or technical disagreement that changed how you approach {role} work."
+            ),
+            "what_to_look_for": "Empathy, clear communication, documentation habits, and pragmatic decision-making.",
+        },
+    ]
+
+    return {
+        "role": role,
+        "focus_areas": langs[:3] if data.get("top_languages") else [role, "Architecture", "Code Quality"],
+        "questions": questions,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Public API — calls Gemini or falls back to templates
 # ---------------------------------------------------------------------------
@@ -340,3 +383,51 @@ Write a professional, balanced comparison highlighting each developer's unique s
     except Exception as e:
         logger.warning("Gemini compare analysis failed: %s", e)
         return _template_compare(data_a, data_b)
+
+
+async def generate_interview_questions(profile_data: Dict) -> Dict:
+    """Generate tailored technical interview questions for a candidate."""
+    username = profile_data.get("username", "").lower()
+    role_hint = profile_data.get("target_role", "")
+    cache_key = f"ai:interview:{username}:{role_hint.lower()}"
+    cached = await cache_get(cache_key)
+    if cached:
+        return cached
+
+    model = _get_model()
+    if model is None:
+        return _template_interview_questions(profile_data)
+
+    try:
+        langs = ", ".join(profile_data.get("top_languages", [])[:5]) or "General"
+        notes = profile_data.get("notes", "")
+        prompt = f"""Generate 4 tailored engineering interview questions for this GitHub candidate.
+
+Candidate: {profile_data.get('name', username)} (@{username})
+Bio: {profile_data.get('bio', 'N/A')}
+Top Languages: {langs}
+Public Repos: {profile_data.get('repos', 0)} | Total Stars: {profile_data.get('total_stars', 0):,}
+Recruiter Notes: {notes or 'None'}
+
+Return ONLY valid JSON:
+{{
+  "role": "Predicted engineering role",
+  "focus_areas": ["area1", "area2", "area3"],
+  "questions": [
+    {{
+      "category": "Deep Technical | System Design | Code Quality | Collaboration",
+      "question": "Specific interview question tailored to their stack",
+      "what_to_look_for": "Concise rubric of strong signals"
+    }}
+  ]
+}}
+"""
+        response = model.generate_content(prompt)
+        parsed = _parse_json_response(response.text)
+        if parsed and isinstance(parsed.get("questions"), list):
+            await cache_set(cache_key, parsed, ttl=3600)
+            return parsed
+        return _template_interview_questions(profile_data)
+    except Exception as e:
+        logger.warning("Gemini interview questions failed: %s", e)
+        return _template_interview_questions(profile_data)
