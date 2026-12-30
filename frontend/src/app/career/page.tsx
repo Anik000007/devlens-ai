@@ -85,6 +85,7 @@ export default function CareerPage() {
   // Load analytics when activeUsername changes
   useEffect(() => {
     if (!activeUsername) return
+    const username = activeUsername
     let cancelled = false
     async function loadAnalytics() {
       setAnalyticsLoading(true)
@@ -92,7 +93,7 @@ export default function CareerPage() {
       setAnalyticsErrorStatus(null)
       setAiSummary(null)
       try {
-        const data = await fetchUserAnalytics(activeUsername)
+        const data = await fetchUserAnalytics(username)
         if (cancelled) return
         setAnalytics(data)
         setCompleted(new Set())
