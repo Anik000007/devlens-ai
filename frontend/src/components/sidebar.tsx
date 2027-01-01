@@ -3,6 +3,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { cn } from "@/lib/utils"
+import { DevLensMark } from "@/components/devlens-logo"
 import {
   LayoutDashboard, Compass, GitCompare, Star, Briefcase, Trophy, Building2,
   ChevronLeft, ChevronRight, X, Settings, HelpCircle,
@@ -54,13 +55,7 @@ export function Sidebar({ open, onToggle }: SidebarProps) {
       >
         {/* Logo */}
         <div className="flex items-center h-16 px-4 border-b border-sidebar-border shrink-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shrink-0 shadow-md">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2L3 7l9 5 9-5-9-5z" fill="white" />
-              <path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-              <path d="M3 12l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
+          <DevLensMark size={32} className="shadow-md" />
           <AnimatePresence>
             {open && (
               <motion.div
@@ -173,13 +168,7 @@ export function Sidebar({ open, onToggle }: SidebarProps) {
           >
             <div className="flex items-center justify-between h-16 px-4 border-b border-sidebar-border">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L3 7l9 5 9-5-9-5z" fill="white" />
-                    <path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M3 12l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </div>
+                <DevLensMark size={32} className="shadow-md" />
                 <span className="font-bold text-sm gradient-text font-heading">DevLens AI</span>
               </div>
               <button onClick={onToggle} className="text-muted-foreground hover:text-foreground transition-colors">

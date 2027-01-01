@@ -3,6 +3,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, useEffect, useRef, useSyncExternalStore } from "react"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { DevLensMark } from "@/components/devlens-logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -77,13 +78,7 @@ export function Navbar({ onMenuToggle, showSidebarToggle }: NavbarProps) {
             </button>
           )}
           <Link href="/" id="navbar-logo" className="flex items-center gap-2.5 shrink-0 group">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md group-hover:shadow-primary/25 transition-shadow duration-300">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L3 7l9 5 9-5-9-5z" fill="white" />
-                <path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                <path d="M3 12l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
+            <DevLensMark size={32} className="shadow-md group-hover:drop-shadow-[0_0_8px_rgba(124,58,237,0.45)] transition-all duration-300" />
             <span className="font-bold text-sm tracking-tight gradient-text hidden sm:block font-heading">DevLens AI</span>
             <Badge variant="secondary" className="text-[9px] px-1.5 py-0 hidden md:flex bg-primary/10 text-primary border-primary/15">BETA</Badge>
           </Link>

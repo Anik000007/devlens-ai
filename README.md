@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="./frontend/public/globe.svg" alt="DevLens AI Logo" width="120" />
+  <img src="./frontend/public/logo.svg" alt="DevLens AI Logo" width="120" />
 
   # 🔍 DevLens AI
 

@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 import { BlurText } from "@/components/blur-text"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { DevLensMark } from "@/components/devlens-logo"
 
 if (typeof window !== "undefined") {
   const originalError = console.error
@@ -225,13 +226,7 @@ export function CinematicLanding() {
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <button onClick={() => router.push("/")} className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/20 group-hover:shadow-primary/40 transition-shadow">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L3 7l9 5 9-5-9-5z" fill="white" />
-                <path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                <path d="M3 12l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
+            <DevLensMark size={36} className="shadow-lg shadow-primary/20 group-hover:drop-shadow-[0_0_10px_rgba(124,58,237,0.45)] transition-all" />
             <span className="font-heading font-bold text-base tracking-tight hidden sm:inline">DevLens AI</span>
           </button>
 
@@ -601,13 +596,7 @@ export function CinematicLanding() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
             <div className="col-span-2 md:col-span-1 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-md">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L3 7l9 5 9-5-9-5z" fill="white" />
-                    <path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                    <path d="M3 12l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </div>
+                <DevLensMark size={32} className="shadow-md" />
                 <span className="font-bold text-foreground/80 font-heading text-lg">DevLens AI</span>
               </div>
               <p className="text-xs leading-relaxed max-w-[220px]">

@@ -13,6 +13,7 @@ import {
   Terminal, GitCommit, GitPullRequest, Activity,
 } from "lucide-react"
 import { stagger, fadeInUp } from "@/components/page-transition"
+import { DevLensMark } from "@/components/devlens-logo"
 
 const EXAMPLE_USERS = ["torvalds", "gaearon", "sindresorhus", "yyx990803"]
 const FEATURES = [
@@ -357,9 +358,7 @@ export default function HeroSection() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
             <div className="col-span-2 md:col-span-1 space-y-3">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center glow-sm">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2L3 7l9 5 9-5-9-5z" fill="white"/><path d="M3 17l9 5 9-5" stroke="white" strokeWidth="2" strokeLinecap="round"/></svg>
-                </div>
+                <DevLensMark size={28} className="glow-sm" />
                 <span className="font-bold gradient-text">DevLens AI</span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">AI-powered GitHub analytics for developers, recruiters, and teams.</p>

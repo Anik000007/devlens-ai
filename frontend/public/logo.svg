@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="DevLens AI Logo">
+  <defs>
+    <linearGradient id="devlensBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141129"/>
+      <stop offset="100%" stop-color="#09090F"/>
+    </linearGradient>
+    <linearGradient id="devlensGrad" x1="18" y1="18" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="55%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="devlensSpark" x1="54" y1="50" x2="74" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <radialGradient id="devlensGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#devlensBg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" stroke="url(#devlensGrad)" stroke-width="2.5"/>
+
+  <!-- Subtle inner lens glow -->
+  <circle cx="64" cy="64" r="44" fill="url(#devlensGlow)"/>
+
+  <!-- Optical lens ring & focus arcs -->
+  <circle cx="64" cy="64" r="37" stroke="url(#devlensGrad)" stroke-width="4.5" stroke-dasharray="168 24" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="28" stroke="#A78BFA" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <!-- Code brackets < > -->
+  <path d="M48 53L37 64L48 75" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M80 53L91 64L80 75" stroke="#F8FAFC" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Central AI focal spark -->
+  <path d="M64 48L67.6 60.4L80 64L67.6 67.6L64 80L60.4 67.6L48 64L60.4 60.4L64 48Z" fill="url(#devlensSpark)"/>
+</svg>
