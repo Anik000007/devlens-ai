@@ -1,108 +1,197 @@
 "use client"
-import React, { useRef, useEffect } from "react"
+import React, { useRef, useEffect, useState, useSyncExternalStore } from "react"
 
-interface FadingVideoProps {
+export interface FadingVideoProps {
   src: string
+  poster?: string
   className?: string
   style?: React.CSSProperties
+  /** Duration of fade-in and fade-out transitions in milliseconds (default: 500). */
+  fadeDuration?: number
+  /** Seconds before the end of the clip to begin fading out (default: 0.55). */
+  fadeOutBeforeEnd?: number
+  /** Pause in milliseconds between loop cycles while faded out (default: 100). */
+  loopDelay?: number
+  /** Pause playback when scrolled outside the viewport (default: true). */
+  pauseWhenOffscreen?: boolean
+  /** Disable fade/autoplay animation when user prefers reduced motion (default: true). */
+  respectReducedMotion?: boolean
+  /** Optional fallback rendered if the video fails to load. */
+  fallback?: React.ReactNode
+  /** Accessible label; when omitted, the video is treated as decorative (`aria-hidden`). */
+  ariaLabel?: string
 }
 
-export function FadingVideo({ src, className, style }: FadingVideoProps) {
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)"
+
+function subscribeReducedMotion(listener: () => void): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {}
+  const mq = window.matchMedia(REDUCED_MOTION_QUERY)
+  mq.addEventListener?.("change", listener)
+  return () => mq.removeEventListener?.("change", listener)
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || !window.matchMedia) return false
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches
+}
+
+export function FadingVideo({
+  src,
+  poster,
+  className,
+  style,
+  fadeDuration = 500,
+  fadeOutBeforeEnd = 0.55,
+  loopDelay = 100,
+  pauseWhenOffscreen = true,
+  respectReducedMotion = true,
+  fallback,
+  ariaLabel,
+}: FadingVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const rafRef = useRef<number | null>(null)
-  const fadingOutRef = useRef<boolean>(false)
+  const loopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const fadingOutRef = useRef(false)
+  const inViewRef = useRef(true)
 
-  const fadeTo = (targetOpacity: number, duration: number) => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
+  const [visible, setVisible] = useState(false)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const systemReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false
+  )
+  const reducedMotion = respectReducedMotion && systemReducedMotion
+  const failed = failedSrc === src
 
+  useEffect(() => {
     const video = videoRef.current
-    if (!video) return
-
-    const startOpacity = parseFloat(video.style.opacity) || 0
-    const startTime = performance.now()
-
-    const animate = (time: number) => {
-      const elapsed = time - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      const current = startOpacity + (targetOpacity - startOpacity) * progress
-      video.style.opacity = current.toString()
-
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(animate)
-      } else {
-        rafRef.current = null
-      }
+    if (!video || !pauseWhenOffscreen || typeof IntersectionObserver === "undefined") {
+      return
     }
 
-    rafRef.current = requestAnimationFrame(animate)
-  }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting
+        if (entry.isIntersecting && !reducedMotion) {
+          video.play().catch(() => {})
+        } else {
+          video.pause()
+        }
+      },
+      { threshold: 0.05 }
+    )
+
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [pauseWhenOffscreen, reducedMotion])
 
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
 
-    // Set initial opacity to 0
-    video.style.opacity = "0"
+    let cancelled = false
+    fadingOutRef.current = false
+
+    const clearLoopTimer = () => {
+      if (loopTimerRef.current !== null) {
+        clearTimeout(loopTimerRef.current)
+        loopTimerRef.current = null
+      }
+    }
+
+    const startPlayback = () => {
+      if (cancelled) return
+      setFailedSrc(null)
+      setVisible(true)
+      if (!reducedMotion && inViewRef.current) {
+        video.play().catch(() => {})
+      } else {
+        video.pause()
+      }
+    }
 
     const handleLoadedData = () => {
-      video.style.opacity = "0"
-      video.play().catch(() => {})
-      fadeTo(1, 500)
+      startPlayback()
     }
 
     const handleTimeUpdate = () => {
-      const duration = video.duration
-      const currentTime = video.currentTime
-      if (!duration || isNaN(duration)) return
+      if (reducedMotion) return
+      const { duration, currentTime } = video
+      if (!duration || Number.isNaN(duration)) return
+      if (duration <= fadeOutBeforeEnd * 1.5) return
 
-      // Time left until video ends
       const timeLeft = duration - currentTime
-
-      if (!fadingOutRef.current && timeLeft <= 0.55 && timeLeft > 0) {
+      if (!fadingOutRef.current && timeLeft <= fadeOutBeforeEnd && timeLeft > 0) {
         fadingOutRef.current = true
-        fadeTo(0, 500)
+        setVisible(false)
       }
     }
 
     const handleEnded = () => {
-      video.style.opacity = "0"
-      setTimeout(() => {
-        if (!videoRef.current) return
+      setVisible(false)
+      clearLoopTimer()
+      loopTimerRef.current = setTimeout(() => {
         const v = videoRef.current
+        if (!v || cancelled) return
         v.currentTime = 0
-        v.play().catch(() => {})
         fadingOutRef.current = false
-        fadeTo(1, 500)
-      }, 100)
+        setVisible(true)
+        if (!reducedMotion && inViewRef.current) {
+          v.play().catch(() => {})
+        }
+      }, loopDelay)
+    }
+
+    const handleError = () => {
+      clearLoopTimer()
+      setVisible(false)
+      setFailedSrc(src)
     }
 
     video.addEventListener("loadeddata", handleLoadedData)
     video.addEventListener("timeupdate", handleTimeUpdate)
     video.addEventListener("ended", handleEnded)
+    video.addEventListener("error", handleError)
 
-    // Trigger load in case video was already loaded
-    video.load()
+    if (video.readyState >= 2) {
+      Promise.resolve().then(startPlayback)
+    } else {
+      video.load()
+    }
 
     return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current)
-      }
+      cancelled = true
+      clearLoopTimer()
       video.removeEventListener("loadeddata", handleLoadedData)
       video.removeEventListener("timeupdate", handleTimeUpdate)
       video.removeEventListener("ended", handleEnded)
+      video.removeEventListener("error", handleError)
     }
-  }, [src])
+  }, [src, fadeOutBeforeEnd, loopDelay, reducedMotion])
+
+  if (failed && fallback) {
+    return <>{fallback}</>
+  }
 
   return (
     <video
       ref={videoRef}
       src={src}
+      poster={poster}
       className={className}
-      style={{ ...style, opacity: 0 }}
-      autoPlay
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      tabIndex={ariaLabel ? undefined : -1}
+      style={{
+        ...style,
+        opacity: visible ? 1 : 0,
+        transition: reducedMotion
+          ? undefined
+          : `opacity ${fadeDuration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        willChange: "opacity",
+      }}
+      autoPlay={!reducedMotion}
       muted
       playsInline
       preload="auto"

@@ -1,17 +1,22 @@
 "use client"
 import React, { useRef, useEffect, useState } from "react"
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 
 interface BlurTextProps {
   text: string
   className?: string
+  wordDelay?: number
 }
 
-export function BlurText({ text, className }: BlurTextProps) {
+export function BlurText({ text, className, wordDelay = 0.08 }: BlurTextProps) {
   const [isInView, setIsInView] = useState(false)
   const containerRef = useRef<HTMLParagraphElement>(null)
+  const prefersReducedMotion = useReducedMotion()
 
   useEffect(() => {
+    const el = containerRef.current
+    if (!el || typeof IntersectionObserver === "undefined") return
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -22,16 +27,11 @@ export function BlurText({ text, className }: BlurTextProps) {
       { threshold: 0.1 }
     )
 
-    if (containerRef.current) {
-      observer.observe(containerRef.current)
-    }
-
-    return () => {
-      observer.disconnect()
-    }
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
-  const words = text.split(" ")
+  const words = text.trim().split(/\s+/).filter(Boolean)
 
   return (
     <p
@@ -46,24 +46,26 @@ export function BlurText({ text, className }: BlurTextProps) {
     >
       {words.map((word, i) => (
         <motion.span
-          key={i}
-          initial={{ filter: "blur(10px)", opacity: 0, y: 50 }}
+          key={`${word}-${i}`}
+          initial={prefersReducedMotion ? false : { filter: "blur(10px)", opacity: 0, y: 50 }}
           animate={
-            isInView
-              ? {
-                  filter: ["blur(10px)", "blur(5px)", "blur(0px)"],
-                  opacity: [0, 0.5, 1],
-                  y: [50, -5, 0],
-                }
-              : {}
+            prefersReducedMotion
+              ? { opacity: 1 }
+              : isInView
+                ? {
+                    filter: ["blur(10px)", "blur(5px)", "blur(0px)"],
+                    opacity: [0, 0.5, 1],
+                    y: [50, -5, 0],
+                  }
+                : {}
           }
           transition={
-            isInView
+            !prefersReducedMotion && isInView
               ? {
                   duration: 0.7,
                   times: [0, 0.5, 1],
                   ease: "easeOut",
-                  delay: i * 0.1,
+                  delay: i * wordDelay,
                 }
               : undefined
           }
