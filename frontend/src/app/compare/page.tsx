@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect, useSyncExternalStore } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -219,7 +220,7 @@ export default function ComparePage() {
                        <a href={`/profile/${dev.username}`} className="text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors">&rarr; Full Profile</a>
                     </div>
                     <div className="relative flex items-center gap-3">
-                      <img src={dev.avatar} alt={dev.name} className="w-14 h-14 rounded-2xl border-2 object-cover" style={{ borderColor: `${color}40` }} />
+                      <Image src={dev.avatar} alt={dev.name} width={56} height={56} unoptimized className="w-14 h-14 rounded-2xl border-2 object-cover" style={{ borderColor: `${color}40` }} />
                       <div>
                         <p className="font-bold font-heading">{dev.name}</p>
                         <p className="text-sm text-muted-foreground">@{dev.username}</p>

@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect, use } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -8,6 +9,7 @@ import { LanguageBar } from "@/components/language-bar"
 import { StatCard } from "@/components/stat-card"
 import {
   fetchUserAnalytics, fetchAISummary, fetchResumePoints,
+  buildBadgeSnippets,
   ApiError,
   type UserAnalytics, type AISummary,
 } from "@/lib/api"
@@ -21,7 +23,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Users, Star, GitFork, Zap, MapPin, Building2, Link, Download,
   GitBranch, Activity, FileText, Code2, Trophy, AlertCircle, Loader2,
-  Briefcase, Check, Printer,
+  Briefcase, Check, Printer, Award, Copy, X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { downloadDeveloperReport } from "@/lib/exports"
@@ -212,7 +214,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                 className="flex flex-col sm:flex-row items-start sm:items-end gap-6">
                 <div className="relative">
                   <div className="relative">
-                    <img src={d.avatar} alt={d.name} className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl ring-4 ring-primary/20 shadow-2xl shadow-primary/10 object-cover" />
+                    <Image src={d.avatar} alt={d.name} width={112} height={112} unoptimized className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl ring-4 ring-primary/20 shadow-2xl shadow-primary/10 object-cover" />
                     <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/10" />
                   </div>
                   <span className="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-gradient-to-r from-primary to-accent text-white shadow-lg">
@@ -255,6 +257,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                     className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5")}>
                     <GitBranch className="w-4 h-4 mr-2" /> View on GitHub
                   </a>
+                  <EmbedBadgeButton username={d.username} />
                   <PipelineButton analytics={d} />
                 </div>
               </motion.div>
@@ -418,6 +421,159 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
         </main>
       </div>
     </div>
+  )
+}
+
+function EmbedBadgeButton({ username }: { username: string }) {
+  const [open, setOpen] = useState(false)
+  const [style, setStyle] = useState<"card" | "pill">("card")
+  const [theme, setTheme] = useState<"dark" | "light">("dark")
+  const [hideRole, setHideRole] = useState(false)
+  const [copied, setCopied] = useState<"md" | "html" | null>(null)
+
+  const profileUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/profile/${encodeURIComponent(username)}`
+      : `/profile/${encodeURIComponent(username)}`
+
+  const { imageUrl, markdown, html } = buildBadgeSnippets(username, profileUrl, {
+    style,
+    theme,
+    hideRole,
+  })
+
+  const copySnippet = (kind: "md" | "html", value: string) => {
+    navigator.clipboard.writeText(value)
+    setCopied(kind)
+    setTimeout(() => setCopied(null), 2000)
+  }
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => setOpen(true)}
+        className="rounded-xl border-border/50 hover:border-primary/30 hover:bg-primary/5"
+      >
+        <Award className="w-4 h-4 mr-1.5" /> Embed Badge
+      </Button>
+
+      {open && (
+        <div
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-5"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-bold font-heading flex items-center gap-2">
+                  <Award className="w-4 h-4 text-primary" /> Embed GitHub Profile Badge
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Add this live SVG badge to your GitHub README.md or portfolio.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close badge modal"
+                className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex items-center gap-1 rounded-xl bg-secondary/50 p-1">
+                {(["card", "pill"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setStyle(s)}
+                    className={cn(
+                      "px-3 py-1 rounded-lg capitalize transition-colors",
+                      style === s ? "bg-primary text-white font-medium" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1 rounded-xl bg-secondary/50 p-1">
+                {(["dark", "light"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTheme(t)}
+                    className={cn(
+                      "px-3 py-1 rounded-lg capitalize transition-colors",
+                      theme === t ? "bg-primary text-white font-medium" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-1.5 text-muted-foreground cursor-pointer ml-auto">
+                <input
+                  type="checkbox"
+                  checked={hideRole}
+                  onChange={(e) => setHideRole(e.target.checked)}
+                  className="rounded border-border"
+                />
+                Hide role
+              </label>
+            </div>
+
+            <div className="rounded-xl border border-border/70 bg-secondary/30 p-4 flex items-center justify-center min-h-[120px] overflow-x-auto">
+              <Image src={imageUrl} alt={`DevLens AI badge for @${username}`} width={480} height={172} unoptimized className="max-w-full h-auto" />
+            </div>
+
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">Markdown</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => copySnippet("md", markdown)}
+                  >
+                    {copied === "md" ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                    {copied === "md" ? "Copied" : "Copy Markdown"}
+                  </Button>
+                </div>
+                <pre className="text-[11px] font-mono bg-secondary/60 border border-border/60 rounded-xl p-2.5 overflow-x-auto text-foreground/90">
+                  {markdown}
+                </pre>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">HTML</span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => copySnippet("html", html)}
+                  >
+                    {copied === "html" ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                    {copied === "html" ? "Copied" : "Copy HTML"}
+                  </Button>
+                </div>
+                <pre className="text-[11px] font-mono bg-secondary/60 border border-border/60 rounded-xl p-2.5 overflow-x-auto text-foreground/90">
+                  {html}
+                </pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

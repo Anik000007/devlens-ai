@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect, useMemo } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { motion, AnimatePresence, Reorder } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -281,9 +282,12 @@ export default function PipelinePage() {
                       key={dev.id || dev.username}
                       className="flex items-center gap-3 p-2 rounded-xl hover:bg-secondary/30 transition-colors"
                     >
-                      <img
+                      <Image
                         src={dev.avatar}
                         alt={dev.username}
+                        width={32}
+                        height={32}
+                        unoptimized
                         className="w-8 h-8 rounded-lg object-cover shrink-0"
                       />
                       <div className="flex-1 min-w-0">
@@ -448,7 +452,7 @@ export default function PipelinePage() {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <img src={prepCandidate.avatar} alt={prepCandidate.username} className="w-10 h-10 rounded-xl object-cover" />
+                      <Image src={prepCandidate.avatar} alt={prepCandidate.username} width={40} height={40} unoptimized className="w-10 h-10 rounded-xl object-cover" />
                       <div>
                         <h2 className="font-bold font-heading flex items-center gap-2">
                           <Sparkles className="w-4 h-4 text-primary" />
@@ -578,9 +582,12 @@ function PipelineCard({
   return (
     <div className="space-y-2">
       <div className="flex items-start gap-2.5">
-        <img
+        <Image
           src={candidate.avatar}
           alt={candidate.username}
+          width={36}
+          height={36}
+          unoptimized
           className="w-9 h-9 rounded-lg object-cover shrink-0"
         />
         <div className="flex-1 min-w-0">

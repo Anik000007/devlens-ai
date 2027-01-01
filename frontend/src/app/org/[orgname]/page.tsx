@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect, use } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -112,7 +113,7 @@ export default function OrgAnalyticsPage({ params }: { params: Promise<{ orgname
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-8">
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col sm:flex-row items-start sm:items-end gap-6">
                 <div className="relative">
-                  <img src={data.avatar} alt={data.name} className="w-24 h-24 rounded-2xl ring-4 ring-primary/20 object-cover bg-card" />
+                  <Image src={data.avatar} alt={data.name} width={96} height={96} unoptimized className="w-24 h-24 rounded-2xl ring-4 ring-primary/20 object-cover bg-card" />
                   <span className="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-gradient-to-r from-primary to-accent text-white shadow-lg">
                     {data.health_score}/100
                   </span>
@@ -174,7 +175,7 @@ export default function OrgAnalyticsPage({ params }: { params: Promise<{ orgname
                           href={`/profile/${encodeURIComponent(c.username)}`}
                           className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-secondary/40 transition-colors group"
                         >
-                          <img src={c.avatar} alt={c.username} className="w-8 h-8 rounded-lg object-cover shrink-0" />
+                          <Image src={c.avatar} alt={c.username} width={32} height={32} unoptimized className="w-8 h-8 rounded-lg object-cover shrink-0" />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between text-xs mb-1">
                               <span className="font-medium group-hover:text-primary transition-colors truncate">@{c.username}</span>

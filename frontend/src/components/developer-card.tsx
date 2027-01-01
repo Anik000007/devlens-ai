@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { MiniChart } from "@/components/mini-chart"
 import { LANG_COLORS } from "@/lib/mock-data"
@@ -46,11 +47,12 @@ export function DeveloperCard({ developer: d, index = 0, compact }: DeveloperCar
           {/* Header */}
           <div className="relative flex items-start gap-3">
             <div className="relative shrink-0">
-              <img
+              <Image
                 src={d.avatar}
                 alt={d.name}
                 width={44}
                 height={44}
+                unoptimized
                 className="w-11 h-11 rounded-full ring-2 ring-border object-cover group-hover:ring-primary/30 transition-all duration-300"
               />
               {/* Score badge */}

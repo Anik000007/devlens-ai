@@ -1,11 +1,16 @@
 import asyncio
-from fastapi import APIRouter, HTTPException
+from typing import Literal
+from fastapi import APIRouter, HTTPException, Query, Response
 from app.services.github_service import (
     fetch_user, fetch_user_repos, fetch_user_events, fetch_commit_activity,
     calculate_language_stats, calculate_quality_score,
     calculate_consistency_score, calculate_collaboration_score,
     calculate_oss_score, build_commit_history, LANG_COLORS,
+    GitHubRateLimitError,
 )
+from app.services.cache import cache_get, cache_set
+from app.services.ai_service import _guess_role
+from app.services.badge_service import render_profile_badge_svg, render_error_badge_svg
 
 router = APIRouter()
 
@@ -155,3 +160,82 @@ async def get_user_activity(username: str):
             "created_at": created,
         })
     return {"events": formatted}
+
+
+@router.get("/{username}/badge.svg")
+async def get_user_badge(
+    username: str,
+    style: Literal["card", "pill"] = Query("card"),
+    theme: Literal["dark", "light"] = Query("dark"),
+    hide_role: bool = Query(False),
+):
+    """Return an embeddable SVG profile badge for GitHub READMEs."""
+    cache_key = f"badge:svg:{username.lower()}:{style}:{theme}:{int(hide_role)}"
+    cached = await cache_get(cache_key)
+    if isinstance(cached, str):
+        return Response(
+            content=cached,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "public, max-age=1800"},
+        )
+
+    try:
+        user = await fetch_user(username)
+        if not user:
+            svg = render_error_badge_svg(f"@{username} not found", style=style, theme=theme)
+            return Response(
+                content=svg,
+                media_type="image/svg+xml",
+                status_code=404,
+                headers={"Cache-Control": "public, max-age=300"},
+            )
+
+        repos = await fetch_user_repos(username, per_page=100)
+    except GitHubRateLimitError:
+        svg = render_error_badge_svg("GitHub API rate limit reached", style=style, theme=theme)
+        return Response(
+            content=svg,
+            media_type="image/svg+xml",
+            headers={"Cache-Control": "no-cache, max-age=60"},
+        )
+
+    langs = calculate_language_stats(repos)
+    top_lang_names = [l["name"] for l in langs[:5]]
+    total_stars = sum(r["stargazers_count"] for r in repos)
+    consistency = calculate_consistency_score(repos)
+    collaboration = calculate_collaboration_score(repos)
+    oss_score = calculate_oss_score(user, repos)
+
+    cached_ai = await cache_get(f"ai:summary:{user['login']}")
+    role = (
+        cached_ai.get("role_prediction")
+        if isinstance(cached_ai, dict) and cached_ai.get("role_prediction")
+        else _guess_role({
+            "top_languages": top_lang_names,
+            "total_stars": total_stars,
+            "repos": len(repos),
+            "followers": user["followers"],
+        })
+    )
+
+    svg = render_profile_badge_svg(
+        username=user["login"],
+        name=user.get("name") or user["login"],
+        role=role,
+        oss_score=oss_score,
+        consistency_score=consistency,
+        collaboration_score=collaboration,
+        total_stars=total_stars,
+        repo_count=len(repos),
+        followers=user["followers"],
+        top_languages=top_lang_names,
+        style=style,
+        theme=theme,
+        hide_role=hide_role,
+    )
+    await cache_set(cache_key, svg, ttl=1800)
+    return Response(
+        content=svg,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "public, max-age=1800"},
+    )

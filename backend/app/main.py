@@ -49,7 +49,8 @@ app.add_middleware(
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
     client_ip = request.client.host if request.client else "unknown"
-    allowed, retry_after = check_rate_limit(client_ip)
+    max_requests = 300 if request.url.path.endswith("/badge.svg") else 60
+    allowed, retry_after = check_rate_limit(client_ip, max_requests=max_requests)
     if not allowed:
         logger.warning("Rate limited %s on %s", client_ip, request.url.path)
         return JSONResponse(

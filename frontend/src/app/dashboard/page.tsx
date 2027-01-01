@@ -1,5 +1,6 @@
 "use client"
 import { useState, useSyncExternalStore } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -117,7 +118,7 @@ export default function DashboardPage() {
               {/* Profile header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-6 rounded-2xl border border-border/50 bg-card relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-transparent to-accent/3 pointer-events-none" />
-                <img src={analytics.avatar} alt={analytics.name} className="relative w-16 h-16 rounded-2xl ring-2 ring-primary/20 shadow-lg object-cover" />
+                <Image src={analytics.avatar} alt={analytics.name} width={64} height={64} unoptimized className="relative w-16 h-16 rounded-2xl ring-2 ring-primary/20 shadow-lg object-cover" />
                 <div className="relative flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h2 className="text-xl font-bold font-heading">{analytics.name}</h2>

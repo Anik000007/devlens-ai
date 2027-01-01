@@ -8,6 +8,8 @@ import {
   fetchRepoAnalysis,
   compareUsers,
   fetchResumePoints,
+  getUserBadgeUrl,
+  buildBadgeSnippets,
   ApiError,
 } from "@/lib/api"
 
@@ -119,5 +121,31 @@ describe("fetchResumePoints()", () => {
     mockFetch.mockResolvedValue(mockResponse(200, { bullets: ["Built X"] }))
     const result = await fetchResumePoints({ username: "testuser" })
     expect(result.bullets).toEqual(["Built X"])
+  })
+})
+
+describe("badge URL & snippet builders", () => {
+  it("builds badge URL with style, theme, and hide_role params", () => {
+    const url = getUserBadgeUrl("torvalds", {
+      style: "pill",
+      theme: "light",
+      hideRole: true,
+    })
+    expect(url).toContain("/user/torvalds/badge.svg?")
+    expect(url).toContain("style=pill")
+    expect(url).toContain("theme=light")
+    expect(url).toContain("hide_role=true")
+  })
+
+  it("builds Markdown and HTML embed snippets", () => {
+    const snippets = buildBadgeSnippets("ada", "https://devlens.app/profile/ada", {
+      style: "card",
+      theme: "dark",
+    })
+    expect(snippets.markdown).toBe(
+      `[![DevLens AI profile badge for @ada](${snippets.imageUrl})](https://devlens.app/profile/ada)`
+    )
+    expect(snippets.html).toContain(`<a href="https://devlens.app/profile/ada">`)
+    expect(snippets.html).toContain(`<img src="${snippets.imageUrl}"`)
   })
 })

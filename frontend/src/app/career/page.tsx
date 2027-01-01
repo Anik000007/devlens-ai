@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect, useRef, useMemo } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
@@ -312,9 +313,12 @@ export default function CareerPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4"
               >
-                <img
+                <Image
                   src={analytics.avatar}
                   alt={analytics.username}
+                  width={56}
+                  height={56}
+                  unoptimized
                   className="w-14 h-14 rounded-xl object-cover"
                 />
                 <div className="flex-1 min-w-0">

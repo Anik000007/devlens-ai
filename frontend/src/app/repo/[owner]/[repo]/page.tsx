@@ -1,5 +1,6 @@
 "use client"
 import { useState, useEffect, use } from "react"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { Navbar } from "@/components/navbar"
 import { Sidebar } from "@/components/sidebar"
@@ -222,7 +223,7 @@ export default function RepoPage({ params }: { params: Promise<{ owner: string; 
                     {r.contributors.map((c, i) => (
                       <a key={c.name} href={`/profile/${c.name}`} className="flex items-center gap-3 hover:bg-secondary/50 p-2 rounded-xl transition-colors cursor-pointer group">
                         <span className="text-xs font-bold text-muted-foreground w-4">{i + 1}</span>
-                        <img src={c.avatar} alt={c.name} className="w-8 h-8 rounded-full object-cover" />
+                        <Image src={c.avatar} alt={c.name} width={32} height={32} unoptimized className="w-8 h-8 rounded-full object-cover" />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium group-hover:underline truncate">{c.name}</p>
                           <p className="text-xs text-muted-foreground">{c.commits.toLocaleString()} commits</p>
